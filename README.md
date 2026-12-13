@@ -12,17 +12,57 @@ You shouldn't have to remember what you did yesterday. `git log` does. `standup`
 Needs Node.js 20+ and git. Run it inside any repo:
 
 ```bash
-npx @fainir/standup
+npx @fainir/standup --no-llm
 ```
 
 Or install the `standup` command:
 
 ```bash
 npm install -g @fainir/standup
-standup
+standup --no-llm
 ```
 
 > If `ANTHROPIC_API_KEY` is set in your shell, your commit subjects are sent to the Claude API to be summarized. Add `--no-llm` to keep everything on your machine.
+
+### Try two branches with local output
+
+With Git 2.28 or newer, use a macOS or Linux shell to create a temporary repository. It puts
+yesterday's invoice change on an unmerged branch and today's check on main. The CLI reads
+both branches in local mode.
+
+```bash
+(
+  set -e
+  demo_dir=$(mktemp -d "${TMPDIR:-/tmp}/standup-demo.XXXXXX")
+  cd "$demo_dir"
+  git init -q -b main billing-demo
+  cd billing-demo
+  git config --local user.name 'Standup Demo'
+  git config --local user.email 'standup-demo@example.test'
+  git config --local commit.gpgsign false
+  git config --local core.hooksPath /dev/null
+  older=$(node -p 'const d = new Date(); d.setDate(d.getDate() - 3); d.toISOString()')
+  yesterday=$(node -p 'const d = new Date(); d.setDate(d.getDate() - 1); d.toISOString()')
+  GIT_AUTHOR_DATE="$older" GIT_COMMITTER_DATE="$older" \
+    git commit -qm 'Set up demo' --allow-empty
+  git switch -qc invoice-export
+  GIT_AUTHOR_DATE="$yesterday" GIT_COMMITTER_DATE="$yesterday" \
+    git commit -qm 'Add invoice export' --allow-empty
+  git switch -q main
+  git commit -qm 'Check export totals' --allow-empty
+  npx --yes @fainir/standup --no-llm --since 'yesterday midnight'
+)
+```
+
+```text
+Yesterday: billing-demo: Add invoice export
+Today: billing-demo: Check export totals
+```
+
+Try `npx @fainir/standup --no-llm` in your own repo before your next update. If you
+[report the result](https://github.com/fainir/standup/issues/new), say only whether both
+lines reflected your work. On another workday, add a second accuracy check to the same
+report. Keep the commit subjects private.
 
 ## Usage
 
