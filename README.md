@@ -7,6 +7,8 @@ A one-command CLI that turns your recent git commits into a Yesterday / Today st
 
 You shouldn't have to remember what you did yesterday. `git log` does. `standup` reads your own commits on every branch of one or more repos, starting from the last working day (Friday, when it is Monday), and prints two lines you can paste into Slack. If you have an Anthropic API key, Claude rewrites them into sentences and points out blockers.
 
+Only want the git command? [git log since yesterday, without missing any commits](docs/git-log-since-yesterday.md).
+
 ## Quick start
 
 Needs Node.js 20+ and git. Run it inside any repo:
