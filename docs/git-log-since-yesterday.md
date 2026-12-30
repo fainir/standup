@@ -1,4 +1,4 @@
-# git log since yesterday: the command that does not miss any commits
+# git log since yesterday: the command that keeps the whole day
 
 ```bash
 git log --since=yesterday.midnight
@@ -14,7 +14,7 @@ git log --since=yesterday.midnight
 | Only yesterday | `git log --since=yesterday.midnight --until=midnight` |
 | Only today | `git log --since=midnight` |
 | Since Friday, on a Monday | `git log --since="last friday.midnight"` |
-| The last 7 days | `git log --since=7.days` |
+| The last 7 days, from the morning of the first | `git log --since=7.days.ago.midnight` |
 | Since a date | `git log --since="2026-12-01 00:00"` |
 
 A date without a time has the same trap: git fills in the time of day it is now. So write `00:00` after it. And `--since=today` shows nothing at all in git 2.54, because there it means "now". Write `midnight`.
@@ -24,7 +24,8 @@ Add what you need:
 | Only this | Add |
 |---|---|
 | Only your own commits | `--author="$(git config user.email)"` |
-| All branches, not only the one you are on | `--all` |
+| All your branches, not only the one you are on | `--branches` |
+| Also what others have pushed | `--branches --remotes` |
 | No merge commits | `--no-merges` |
 | One line for each commit | `--oneline` |
 | With the time of day | `--format='%ad  %s' --date=format:'%a %H:%M'` |
@@ -34,13 +35,15 @@ Add what you need:
 All of it together: your own commits, on every branch, without merges.
 
 ```bash
-git log --all --no-merges --author="$(git config user.email)" --since=yesterday.midnight --until=midnight --oneline
+git log --branches --no-merges --author="$(git config user.email)" --since=yesterday.midnight --until=midnight --oneline
 ```
+
+`--all` looks shorter, but it also lists what you put aside with `git stash`, as if it were a commit.
 
 To have it as `git yesterday` from now on:
 
 ```bash
-git config --global alias.yesterday '!git log --all --no-merges --author="$(git config user.email)" --since=yesterday.midnight --until=midnight --oneline'
+git config --global alias.yesterday '!git log --branches --no-merges --author="$(git config user.email)" --since=yesterday.midnight --until=midnight --oneline'
 ```
 
 ## The trap, tried out
@@ -59,7 +62,7 @@ Tue 12:00  yesterday, by a colleague
 Tue 09:00  yesterday 09:00
 ```
 
-The first command lost half of Tuesday and said nothing about it. The commit from Tuesday 11:00 is in neither list, because it is on another branch. That is what `--all` is for.
+The first command lost half of Tuesday and said nothing about it. The commit from Tuesday 11:00 is in neither list, because it is on another branch. That is what `--branches` is for.
 
 You can ask git what it makes of a word. On a Mac: `date -r $(git rev-parse --since=yesterday | cut -d= -f2)`, on Linux: `date -d @$(git rev-parse --since=yesterday | cut -d= -f2)`.
 
@@ -77,11 +80,11 @@ In several repositories at once:
 ```bash
 for r in ~/code/*/; do
   [ -d "$r/.git" ] && echo "# $(basename "$r")" &&
-    git -C "$r" log --all --no-merges --author="$(git config user.email)" --since=yesterday.midnight --oneline
+    git -C "$r" log --branches --no-merges --author="$(git -C "$r" config user.email)" --since=yesterday.midnight --oneline
 done
 ```
 
-Or let [standup](../README.md), this repository, do it. It takes your own commits on every branch, starts on Friday when it is Monday, and prints two lines that you can paste:
+Or let [standup](../README.md), this repository, do it. In the repository you are in, or in all that you [list once](../README.md#configuration), it takes your own commits on every branch, starts on Friday when it is Monday, and prints two lines that you can paste:
 
 ```console
 $ npx @fainir/standup --no-llm
